@@ -2,7 +2,7 @@
 
 Projeto da 2ª nota da disciplina **Banco de Dados 2**.
 
-**Integrantes:** Alessandra ______________________ · ______________________
+**Integrantes:** Alessandra Garcia e Cinthia Morais
 
 **Tema:** vendas de uma indústria de fertilizantes (formulados NPK, ureia, MAP, KCl), com clientes em várias regiões agrícolas do Brasil e unidades misturadoras em BA, MT, MG e PR.
 
