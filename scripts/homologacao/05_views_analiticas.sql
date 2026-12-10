@@ -1,14 +1,10 @@
 -- =============================================================================
 -- BANCO: homologacao
--- 05_views_analiticas.sql - VIEWS de consumo do modelo dimensional
---
--- São as consultas "prontas" que um analista ou ferramenta de BI usaria.
--- Mostram por que o modelo estrela facilita a análise: poucos JOINs,
--- sempre da fato para as dimensões.
+-- 05_views_analiticas.sql - Views de consulta sobre o modelo dimensional
 -- =============================================================================
 
 
--- Visão "achatada" (fato + todas as dimensões): boa para Excel / Power BI ----
+-- Fato com todas as dimensões (uso em Excel / BI) ---------------------------
 CREATE OR REPLACE VIEW dw.vw_vendas_detalhada AS
 SELECT
     f.numero_pedido,
@@ -114,7 +110,7 @@ JOIN dw.dim_vendedor v ON v.sk_vendedor = f.sk_vendedor
 GROUP BY v.nome, v.uf_atuacao;
 
 
--- Histórico de versões dos produtos (mostra o SCD tipo 2 funcionando) -------
+-- Histórico de versões dos produtos (SCD tipo 2) ---------------------------
 CREATE OR REPLACE VIEW dw.vw_historico_produto AS
 SELECT
     id_produto_origem,
@@ -130,9 +126,7 @@ FROM dw.dim_produto
 ORDER BY codigo_sku, versao;
 
 
--- VIEW MATERIALIZADA: resumo mensal pré-calculado ----------------------------
--- Diferente da view comum, guarda o resultado em disco (consulta instantânea).
--- É atualizada pela procedure de carga com REFRESH MATERIALIZED VIEW.
+-- View materializada: resumo mensal (atualizada ao fim de cada carga) -------
 CREATE MATERIALIZED VIEW dw.mv_resumo_mensal AS
 SELECT
     t.ano_mes,

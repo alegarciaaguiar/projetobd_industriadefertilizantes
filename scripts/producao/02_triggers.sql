@@ -1,13 +1,10 @@
 -- =============================================================================
 -- BANCO: producao
 -- 02_triggers.sql - Triggers do sistema transacional
---
--- Esses triggers mantêm a coluna "atualizado_em" confiável. É ela que a carga
--- incremental do banco de homologação usa para saber o que mudou desde a última
--- carga. Ou seja: os triggers de produção ajudam a alimentar a homologação.
+-- A coluna atualizado_em é usada pela carga incremental da homologação.
 -- =============================================================================
 
--- 1) Atualiza o carimbo de data/hora em qualquer UPDATE ------------------------
+-- 1) Atualiza atualizado_em em qualquer UPDATE ---------------------------------
 CREATE OR REPLACE FUNCTION fn_atualiza_timestamp()
 RETURNS TRIGGER
 LANGUAGE plpgsql AS
@@ -53,9 +50,8 @@ CREATE TRIGGER trg_item_preco_padrao
     FOR EACH ROW EXECUTE FUNCTION fn_item_preco_padrao();
 
 
--- 3) Qualquer mudança em itens "toca" o pedido pai ------------------------------
---    Assim, a carga incremental enxerga o pedido como alterado e reprocessa
---    todos os seus itens (inclusive o rateio do frete).
+-- 3) Alteração em item atualiza o atualizado_em do pedido pai ------------------
+--    (o pedido inteiro é reprocessado, incluindo o rateio do frete)
 CREATE OR REPLACE FUNCTION fn_item_toca_pedido()
 RETURNS TRIGGER
 LANGUAGE plpgsql AS

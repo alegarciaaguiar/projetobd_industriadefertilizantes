@@ -39,4 +39,4 @@ $PSQL -d homologacao \
 echo ">> Primeira carga do DW"
 $PSQL -d homologacao -c "CALL dw.sp_carga_dw('COMPLETA');"
 
-echo ">> Pronto! Para a demonstracao: psql -f scripts/demo/demonstracao.sql"
+echo ">> Pronto! Validacao: psql -f scripts/testes/teste_carga_incremental.sql"

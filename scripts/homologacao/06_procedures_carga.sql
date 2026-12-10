@@ -1,11 +1,8 @@
 -- =============================================================================
 -- BANCO: homologacao
--- 06_procedures_carga.sql - FUNCTIONS e PROCEDURE de carga (ETL)
---
--- Fluxo:  producao --(postgres_fdw)--> origem.* --(views stg)--> dw.*
---
---   CALL dw.sp_carga_dw('COMPLETA');     -- reprocessa tudo
---   CALL dw.sp_carga_dw();               -- incremental (só o que mudou)
+-- 06_procedures_carga.sql - Functions e procedure de carga (ETL)
+-- Fluxo: producao -> origem.* (fdw) -> stg.vw_* (views) -> dw.*
+-- Uso:   CALL dw.sp_carga_dw('COMPLETA');  |  CALL dw.sp_carga_dw();
 -- =============================================================================
 
 
@@ -93,9 +90,7 @@ $$;
 
 
 -- -----------------------------------------------------------------------------
--- FUNCTION: carga da dim_produto (SCD tipo 2)
--- O UPDATE abaixo parece um simples "sobrescrever", mas o trigger
--- trg_dim_produto_scd2 o transforma em "encerrar versão + criar nova".
+-- FUNCTION: carga da dim_produto (SCD tipo 2 via trg_dim_produto_scd2)
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_carga_dim_produto()
 RETURNS INT
@@ -212,12 +207,10 @@ CREATE OR REPLACE FUNCTION dw.fn_carga_fato_vendas(
 LANGUAGE plpgsql AS
 $$
 BEGIN
-    -- libera a escrita na fato (ver trigger trg_protege_fato_vendas);
-    -- o "true" faz a liberação valer só até o fim desta transação
+    -- libera escrita na fato apenas nesta transação
     PERFORM set_config('dw.carga_em_execucao', 'on', true);
 
-    -- 1) Insere ou atualiza (UPSERT) as vendas, trocando chaves naturais
-    --    pelas chaves substitutas (surrogate keys) das dimensões
+    -- 1) UPSERT das vendas com lookup das chaves substitutas
     INSERT INTO dw.fato_vendas AS f (
         sk_tempo_pedido, sk_tempo_faturamento, sk_cliente, sk_produto,
         sk_vendedor, sk_unidade, numero_pedido, id_item_origem,
@@ -228,7 +221,7 @@ BEGIN
         v.sk_tempo_faturamento,
         c.sk_cliente,
         p.sk_produto,
-        COALESCE(ve.sk_vendedor, -1),        -- sem vendedor = membro "Não informado"
+        COALESCE(ve.sk_vendedor, -1),        -- venda direta
         u.sk_unidade,
         v.numero_pedido,
         v.id_item_origem,
@@ -241,7 +234,7 @@ BEGIN
         v.dias_para_faturar
     FROM stg.vw_vendas v
     JOIN dw.dim_cliente  c  ON c.id_cliente_origem = v.id_cliente
-    -- SCD2: pega a versão do produto vigente na data do faturamento
+    -- versão do produto vigente na data do faturamento
     JOIN dw.dim_produto  p  ON p.id_produto_origem = v.id_produto
                            AND v.data_faturamento BETWEEN p.dt_inicio_vigencia AND p.dt_fim_vigencia
     JOIN dw.dim_unidade  u  ON u.id_unidade_origem = v.id_unidade
@@ -265,8 +258,7 @@ BEGIN
            dt_carga             = now();
     GET DIAGNOSTICS o_upsert = ROW_COUNT;
 
-    -- 2) Remove da fato o que deixou de ser venda faturada em produção
-    --    (pedido cancelado, item excluído, pedido reaberto)
+    -- 2) Remove itens que deixaram de ser venda faturada (cancelados/excluídos)
     DELETE FROM dw.fato_vendas f
      WHERE NOT EXISTS (SELECT 1 FROM stg.vw_vendas v
                         WHERE v.id_item_origem = f.id_item_origem);
@@ -313,7 +305,7 @@ BEGIN
     VALUES (v_tipo, v_inicio, v_marca)
     RETURNING id_carga INTO v_id_carga;
 
-    -- dimensões primeiro, fato por último (a fato depende das chaves delas)
+    -- dimensões antes da fato
     PERFORM dw.fn_popular_dim_tempo(DATE '2020-01-01',
                                     (date_trunc('year', current_date) + INTERVAL '2 years - 1 day')::DATE);
     v_cli  := dw.fn_carga_dim_cliente();

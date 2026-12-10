@@ -1,8 +1,7 @@
 -- =============================================================================
 -- BANCO: producao
--- 03_dados.sql - Carga de dados fictícios (reprodutível, semente fixa)
--- Período dos pedidos: jan/2024 a nov/2026, com sazonalidade de safra
--- (pico de vendas entre julho e novembro, antes do plantio da soja).
+-- 03_dados.sql - Dados fictícios (jan/2024 a nov/2026)
+-- Sazonalidade: pico de vendas de julho a novembro (pré-plantio).
 -- =============================================================================
 
 INSERT INTO regiao (id_regiao, nome) VALUES
@@ -80,8 +79,7 @@ INSERT INTO cliente (razao_social, documento, tipo_cliente, cidade, uf) VALUES
     ('Cotrijal Cooperativa (fict.)',        '11.111.111/0001-26', 'COOPERATIVA',    'Não-Me-Toque',           'RS');
 
 
--- Geração dos pedidos -----------------------------------------------------------
--- A semente fixa garante que todo mundo que rodar o script obtém os mesmos dados.
+-- Geração dos pedidos (semente fixa = dados reprodutíveis) ----------------------
 SELECT setseed(0.42);
 
 DO $$
@@ -103,7 +101,7 @@ BEGIN
     FOR v_data IN
         SELECT d::date FROM generate_series('2024-01-02'::date, '2026-11-30'::date, interval '1 day') d
     LOOP
-        -- Sazonalidade: jul-nov vende muito mais (pré-plantio da safra de verão)
+        -- peso de vendas por mês
         v_peso := CASE
                       WHEN EXTRACT(MONTH FROM v_data) BETWEEN 7 AND 11 THEN 2.0
                       WHEN EXTRACT(MONTH FROM v_data) IN (1, 2, 3)      THEN 1.0  -- safrinha
@@ -168,16 +166,14 @@ BEGIN
                 VALUES (v_id_pedido, v_produto,
                         round((5 + random() * 95)::numeric, 3),
                         (ARRAY[0, 0, 0, 2, 3, 5, 7.5])[1 + floor(random() * 7)::int]);
-                -- preco_unitario_t fica nulo de propósito: o trigger preenche
+                -- preco_unitario_t nulo: preenchido pelo trg_item_preco_padrao
             END LOOP;
         END LOOP;
     END LOOP;
 END;
 $$;
 
--- Ajuste final: os carimbos de criação/atualização passam a refletir a data do
--- pedido (dados históricos). Os triggers de usuário são desligados só neste
--- ajuste, senão o trg_*_atualizado sobrescreveria atualizado_em com now().
+-- Datas de criação/atualização = data do pedido (triggers desligados no ajuste)
 ALTER TABLE pedido      DISABLE TRIGGER USER;
 ALTER TABLE item_pedido DISABLE TRIGGER USER;
 UPDATE pedido

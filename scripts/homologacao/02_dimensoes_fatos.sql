@@ -20,8 +20,7 @@
 
 -- -----------------------------------------------------------------------------
 -- DIMENSÃO TEMPO
--- Chave inteira no formato AAAAMMDD. Inclui o conceito de SAFRA agrícola
--- (jul/AAAA a jun/AAAA+1), essencial para analisar vendas de fertilizantes.
+-- Chave AAAAMMDD. Safra agrícola: jul/AAAA a jun/AAAA+1.
 -- -----------------------------------------------------------------------------
 CREATE TABLE dw.dim_tempo (
     sk_tempo         INT          PRIMARY KEY,          -- ex.: 20251015
@@ -42,8 +41,7 @@ CREATE TABLE dw.dim_tempo (
 
 
 -- -----------------------------------------------------------------------------
--- DIMENSÃO CLIENTE  (SCD tipo 1: alterações sobrescrevem o valor anterior)
--- Desnormalizada: estado e região ficam na própria dimensão (sem snowflake).
+-- DIMENSÃO CLIENTE (SCD tipo 1) - estado e região desnormalizados
 -- -----------------------------------------------------------------------------
 CREATE TABLE dw.dim_cliente (
     sk_cliente          SERIAL        PRIMARY KEY,
@@ -63,10 +61,9 @@ CREATE TABLE dw.dim_cliente (
 
 
 -- -----------------------------------------------------------------------------
--- DIMENSÃO PRODUTO  (SCD tipo 2: guarda o histórico de versões)
--- Se mudar preço de lista, embalagem ou categoria, a versão atual é encerrada
--- e uma nova versão é criada (ver trigger em 04_triggers.sql). Assim, uma venda
--- antiga continua apontando para o produto como ele era na época da venda.
+-- DIMENSÃO PRODUTO (SCD tipo 2)
+-- Atributos versionados: preco_lista_t, embalagem, categoria
+-- (versionamento feito pelo trigger trg_dim_produto_scd2).
 -- -----------------------------------------------------------------------------
 CREATE TABLE dw.dim_produto (
     sk_produto           SERIAL         PRIMARY KEY,
@@ -88,9 +85,7 @@ CREATE TABLE dw.dim_produto (
     registro_atual       BOOLEAN        NOT NULL DEFAULT TRUE,
     dt_carga             TIMESTAMPTZ    NOT NULL DEFAULT now(),
     CONSTRAINT uq_produto_versao UNIQUE (id_produto_origem, versao),
-    -- No máximo UMA versão atual por produto. É DEFERRABLE porque, durante a
-    -- troca de versão, a nova linha é inserida antes da antiga ser encerrada;
-    -- a regra é verificada no fim da transação.
+    -- uma única versão atual por produto (verificada no fim da transação)
     CONSTRAINT ex_produto_uma_versao_atual
         EXCLUDE USING btree (id_produto_origem WITH =)
         WHERE (registro_atual)
@@ -138,10 +133,8 @@ VALUES (-1, NULL, 'VENDA DIRETA / NÃO INFORMADO', TRUE);
 
 
 -- -----------------------------------------------------------------------------
--- FATO VENDAS
--- Medidas aditivas: quantidade, valores. Preço unitário é não-aditivo
--- (guardado para conferência; para análise use valor / quantidade).
--- numero_pedido é uma DIMENSÃO DEGENERADA (atributo sem tabela própria).
+-- FATO VENDAS - grão: item de pedido faturado
+-- numero_pedido: dimensão degenerada; preco_unitario_t: medida não aditiva
 -- -----------------------------------------------------------------------------
 CREATE TABLE dw.fato_vendas (
     sk_venda               BIGSERIAL      PRIMARY KEY,
@@ -166,7 +159,7 @@ CREATE TABLE dw.fato_vendas (
     dt_carga               TIMESTAMPTZ    NOT NULL DEFAULT now()
 );
 
--- Índices nas chaves estrangeiras (consultas sempre filtram/agrupam por elas)
+-- Índices nas chaves estrangeiras da fato
 CREATE INDEX ix_fv_tempo_fat  ON dw.fato_vendas (sk_tempo_faturamento);
 CREATE INDEX ix_fv_cliente    ON dw.fato_vendas (sk_cliente);
 CREATE INDEX ix_fv_produto    ON dw.fato_vendas (sk_produto);

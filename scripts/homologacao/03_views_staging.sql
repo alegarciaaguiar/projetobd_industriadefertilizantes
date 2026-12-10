@@ -1,15 +1,10 @@
 -- =============================================================================
 -- BANCO: homologacao
--- 03_views_staging.sql - VIEWS que alimentam o modelo dimensional
---
--- Cada view lê as tabelas de produção (via schema "origem"), faz os JOINs,
--- a desnormalização e os cálculos, e entrega os dados já no formato da
--- dimensão/fato correspondente. As procedures de carga só precisam copiar
--- o resultado dessas views para o DW.
+-- 03_views_staging.sql - Views de transformação (origem -> formato do DW)
 -- =============================================================================
 
 
--- Cliente: junta estado e região (desnormalização) e identifica CPF/CNPJ -----
+-- Cliente: estado/região desnormalizados e tipo de documento ------------------
 CREATE OR REPLACE VIEW stg.vw_cliente AS
 SELECT
     c.id_cliente                                    AS id_cliente_origem,
@@ -29,7 +24,7 @@ JOIN origem.estado  e ON e.uf        = c.uf
 JOIN origem.regiao  r ON r.id_regiao = e.id_regiao;
 
 
--- Produto: junta categoria e "quebra" a formulação N-P-K em três colunas ----
+-- Produto: categoria e teores N, P, K extraídos da formulação ----------------
 CREATE OR REPLACE VIEW stg.vw_produto AS
 SELECT
     p.id_produto                                    AS id_produto_origem,
@@ -77,9 +72,8 @@ JOIN origem.estado         e ON e.uf        = u.uf
 JOIN origem.regiao         r ON r.id_regiao = e.id_regiao;
 
 
--- Vendas: uma linha por item de pedido FATURADO -----------------------------
--- Calcula valores e RATEIA O FRETE do pedido entre os itens, proporcionalmente
--- ao valor líquido de cada item (função de janela SUM() OVER).
+-- Vendas: itens de pedidos FATURADOS, com valores calculados e frete
+-- rateado proporcionalmente ao valor líquido do item -------------------------
 CREATE OR REPLACE VIEW stg.vw_vendas AS
 WITH itens AS (
     SELECT

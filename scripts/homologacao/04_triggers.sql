@@ -5,15 +5,11 @@
 
 
 -- -----------------------------------------------------------------------------
--- 1) SCD TIPO 2 AUTOMÁTICO NA DIM_PRODUTO
---
--- Quando a carga faz um UPDATE na versão atual de um produto e algum atributo
--- "histórico" mudou (preço de lista, embalagem ou categoria), o trigger:
---   a) INSERE uma nova versão com os valores novos (vigente a partir de hoje);
---   b) transforma o UPDATE original em "encerramento" da versão antiga
---      (registro_atual = false, dt_fim_vigencia = ontem), mantendo os valores
---      antigos intactos.
--- Se só mudou atributo não-histórico (descrição, ativo), sobrescreve (tipo 1).
+-- 1) SCD TIPO 2 NA DIM_PRODUTO
+-- Se preco_lista_t, embalagem ou categoria mudar na versão atual:
+--   - insere nova versão vigente a partir de hoje;
+--   - encerra a versão anterior (valores antigos preservados).
+-- Demais atributos são sobrescritos (tipo 1).
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_dim_produto_scd2()
 RETURNS TRIGGER
@@ -55,9 +51,7 @@ CREATE TRIGGER trg_dim_produto_scd2
 
 
 -- -----------------------------------------------------------------------------
--- 2) DATA DE ATUALIZAÇÃO NAS DIMENSÕES TIPO 1
--- Registra quando a linha foi sobrescrita pela última vez. O WHEN evita
--- "atualizar" a data quando a carga regrava a linha sem mudar nada.
+-- 2) DATA DE ATUALIZAÇÃO NAS DIMENSÕES TIPO 1 (somente se houve mudança)
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_dim_atualizacao()
 RETURNS TRIGGER
@@ -90,9 +84,7 @@ CREATE TRIGGER trg_dim_unidade_atualizacao
 
 -- -----------------------------------------------------------------------------
 -- 3) PROTEÇÃO DA FATO
--- A fato só pode ser alterada pelas procedures de carga. Um DELETE/UPDATE
--- manual "por engano" é bloqueado. As procedures liberam a escrita
--- ligando a variável de sessão dw.carga_em_execucao.
+-- Bloqueia INSERT/UPDATE/DELETE fora da carga (variável dw.carga_em_execucao).
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_protege_fato()
 RETURNS TRIGGER

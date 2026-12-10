@@ -140,10 +140,8 @@ scripts/
 │   ├── 04_triggers.sql               SCD2, auditoria, proteção da fato
 │   ├── 05_views_analiticas.sql       views de consumo + view materializada
 │   └── 06_procedures_carga.sql       functions e procedure de carga
-└── demo/
-    └── demonstracao.sql              roteiro executável da apresentação
-docs/
-└── roteiro_apresentacao.md
+└── testes/
+    └── teste_carga_incremental.sql   validação da carga completa e incremental
 run_all.sh                            monta tudo do zero
 ```
 
@@ -156,7 +154,7 @@ run_all.sh                            monta tudo do zero
 
 ```bash
 PGUSER=postgres PGPASSWORD=suasenha ./run_all.sh
-PGPASSWORD=suasenha psql -U postgres -h localhost -f scripts/demo/demonstracao.sql
+PGPASSWORD=suasenha psql -U postgres -h localhost -f scripts/testes/teste_carga_incremental.sql
 ```
 
 ### Opção 2: pgAdmin / DBeaver
@@ -179,7 +177,7 @@ SELECT * FROM dw.vw_historico_produto;
 
 ## Resultado da conferência (reconciliação)
 
-Após a carga, a receita líquida e o frete na fato batem com os valores calculados direto do banco de produção (a parte 5 do `demonstracao.sql` mostra isso). No frete pode aparecer diferença de R$ 0,01, que vem do arredondamento do rateio entre itens.
+Após a carga, a receita líquida e o frete na fato batem com os valores calculados direto do banco de produção (seção 5 do `teste_carga_incremental.sql`). No frete pode aparecer diferença de R$ 0,01, que vem do arredondamento do rateio entre itens.
 
 ## Limitações conhecidas
 
