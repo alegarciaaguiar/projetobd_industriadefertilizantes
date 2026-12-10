@@ -1,14 +1,8 @@
--- =============================================================================
--- BANCO: homologacao
--- 06_procedures_carga.sql - Functions e procedure de carga (ETL)
+-- Functions e procedure de carga (ETL) - banco homologacao
 -- Fluxo: producao -> origem.* (fdw) -> stg.vw_* (views) -> dw.*
 -- Uso:   CALL dw.sp_carga_dw('COMPLETA');  |  CALL dw.sp_carga_dw();
--- =============================================================================
 
-
--- -----------------------------------------------------------------------------
 -- FUNCTION: gera a dimensão tempo para um intervalo de datas
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_popular_dim_tempo(p_inicio DATE, p_fim DATE)
 RETURNS INT
 LANGUAGE plpgsql AS
@@ -50,10 +44,7 @@ BEGIN
 END;
 $$;
 
-
--- -----------------------------------------------------------------------------
 -- FUNCTION: carga da dim_cliente (SCD tipo 1 = UPSERT)
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_carga_dim_cliente()
 RETURNS INT
 LANGUAGE plpgsql AS
@@ -88,10 +79,7 @@ BEGIN
 END;
 $$;
 
-
--- -----------------------------------------------------------------------------
 -- FUNCTION: carga da dim_produto (SCD tipo 2 via trg_dim_produto_scd2)
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_carga_dim_produto()
 RETURNS INT
 LANGUAGE plpgsql AS
@@ -137,10 +125,7 @@ BEGIN
 END;
 $$;
 
-
--- -----------------------------------------------------------------------------
 -- FUNCTION: carga da dim_vendedor (SCD tipo 1)
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_carga_dim_vendedor()
 RETURNS INT
 LANGUAGE plpgsql AS
@@ -167,10 +152,7 @@ BEGIN
 END;
 $$;
 
-
--- -----------------------------------------------------------------------------
 -- FUNCTION: carga da dim_unidade (SCD tipo 1)
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_carga_dim_unidade()
 RETURNS INT
 LANGUAGE plpgsql AS
@@ -193,13 +175,10 @@ BEGIN
 END;
 $$;
 
-
--- -----------------------------------------------------------------------------
 -- FUNCTION: carga da fato_vendas
 --   p_marca = NULL  -> processa todas as vendas
 --   p_marca = data  -> só itens/pedidos alterados em produção depois dela
 -- Retorna (linhas inseridas/atualizadas, linhas removidas).
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_carga_fato_vendas(
     p_marca      TIMESTAMPTZ,
     OUT o_upsert INT,
@@ -207,9 +186,6 @@ CREATE OR REPLACE FUNCTION dw.fn_carga_fato_vendas(
 LANGUAGE plpgsql AS
 $$
 BEGIN
-    -- libera escrita na fato apenas nesta transação
-    PERFORM set_config('dw.carga_em_execucao', 'on', true);
-
     -- 1) UPSERT das vendas com lookup das chaves substitutas
     INSERT INTO dw.fato_vendas AS f (
         sk_tempo_pedido, sk_tempo_faturamento, sk_cliente, sk_produto,
@@ -266,10 +242,7 @@ BEGIN
 END;
 $$;
 
-
--- -----------------------------------------------------------------------------
 -- PROCEDURE PRINCIPAL: orquestra a carga completa ou incremental
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE PROCEDURE dw.sp_carga_dw(p_tipo VARCHAR DEFAULT 'INCREMENTAL')
 LANGUAGE plpgsql AS
 $$

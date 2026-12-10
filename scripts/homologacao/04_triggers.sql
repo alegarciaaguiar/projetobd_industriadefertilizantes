@@ -1,16 +1,10 @@
--- =============================================================================
--- BANCO: homologacao
--- 04_triggers.sql - TRIGGERS do modelo dimensional
--- =============================================================================
+-- TRIGGERS do modelo dimensional - banco homologacao
 
-
--- -----------------------------------------------------------------------------
 -- 1) SCD TIPO 2 NA DIM_PRODUTO
 -- Se preco_lista_t, embalagem ou categoria mudar na versão atual:
 --   - insere nova versão vigente a partir de hoje;
 --   - encerra a versão anterior (valores antigos preservados).
 -- Demais atributos são sobrescritos (tipo 1).
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_dim_produto_scd2()
 RETURNS TRIGGER
 LANGUAGE plpgsql AS
@@ -49,10 +43,7 @@ CREATE TRIGGER trg_dim_produto_scd2
     FOR EACH ROW
     EXECUTE FUNCTION dw.fn_dim_produto_scd2();
 
-
--- -----------------------------------------------------------------------------
 -- 2) DATA DE ATUALIZAÇÃO NAS DIMENSÕES TIPO 1 (somente se houve mudança)
--- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION dw.fn_dim_atualizacao()
 RETURNS TRIGGER
 LANGUAGE plpgsql AS
@@ -80,26 +71,3 @@ CREATE TRIGGER trg_dim_unidade_atualizacao
     FOR EACH ROW
     WHEN (OLD.* IS DISTINCT FROM NEW.*)
     EXECUTE FUNCTION dw.fn_dim_atualizacao();
-
-
--- -----------------------------------------------------------------------------
--- 3) PROTEÇÃO DA FATO
--- Bloqueia INSERT/UPDATE/DELETE fora da carga (variável dw.carga_em_execucao).
--- -----------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION dw.fn_protege_fato()
-RETURNS TRIGGER
-LANGUAGE plpgsql AS
-$$
-BEGIN
-    IF coalesce(current_setting('dw.carga_em_execucao', true), 'off') <> 'on' THEN
-        RAISE EXCEPTION 'A tabela % só pode ser alterada pela procedure dw.sp_carga_dw()', TG_TABLE_NAME
-            USING HINT = 'Execute: CALL dw.sp_carga_dw();';
-    END IF;
-    RETURN NULL;
-END;
-$$;
-
-CREATE TRIGGER trg_protege_fato_vendas
-    BEFORE INSERT OR UPDATE OR DELETE ON dw.fato_vendas
-    FOR EACH STATEMENT
-    EXECUTE FUNCTION dw.fn_protege_fato();

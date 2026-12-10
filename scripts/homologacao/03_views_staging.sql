@@ -1,10 +1,6 @@
--- =============================================================================
--- BANCO: homologacao
--- 03_views_staging.sql - Views de transformação (origem -> formato do DW)
--- =============================================================================
+-- Views de transformação (origem -> formato do DW) - banco homologacao
 
-
--- Cliente: estado/região desnormalizados e tipo de documento ------------------
+-- Cliente: estado/região desnormalizados e tipo de documento
 CREATE OR REPLACE VIEW stg.vw_cliente AS
 SELECT
     c.id_cliente                                    AS id_cliente_origem,
@@ -23,8 +19,7 @@ FROM origem.cliente c
 JOIN origem.estado  e ON e.uf        = c.uf
 JOIN origem.regiao  r ON r.id_regiao = e.id_regiao;
 
-
--- Produto: categoria e teores N, P, K extraídos da formulação ----------------
+-- Produto: categoria e teores N, P, K extraídos da formulação
 CREATE OR REPLACE VIEW stg.vw_produto AS
 SELECT
     p.id_produto                                    AS id_produto_origem,
@@ -42,8 +37,7 @@ SELECT
 FROM origem.produto           p
 JOIN origem.categoria_produto cp ON cp.id_categoria = p.id_categoria;
 
-
--- Vendedor -------------------------------------------------------------------
+-- Vendedor
 CREATE OR REPLACE VIEW stg.vw_vendedor AS
 SELECT
     v.id_vendedor                                   AS id_vendedor_origem,
@@ -57,8 +51,7 @@ FROM origem.vendedor v
 JOIN origem.estado   e ON e.uf        = v.uf_atuacao
 JOIN origem.regiao   r ON r.id_regiao = e.id_regiao;
 
-
--- Unidade fabril -------------------------------------------------------------
+-- Unidade fabril
 CREATE OR REPLACE VIEW stg.vw_unidade AS
 SELECT
     u.id_unidade                                    AS id_unidade_origem,
@@ -71,9 +64,8 @@ FROM origem.unidade_fabril u
 JOIN origem.estado         e ON e.uf        = u.uf
 JOIN origem.regiao         r ON r.id_regiao = e.id_regiao;
 
-
 -- Vendas: itens de pedidos FATURADOS, com valores calculados e frete
--- rateado proporcionalmente ao valor líquido do item -------------------------
+-- rateado proporcionalmente ao valor líquido do item
 CREATE OR REPLACE VIEW stg.vw_vendas AS
 WITH itens AS (
     SELECT

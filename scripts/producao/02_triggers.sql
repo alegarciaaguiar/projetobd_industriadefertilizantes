@@ -1,10 +1,7 @@
--- =============================================================================
--- BANCO: producao
--- 02_triggers.sql - Triggers do sistema transacional
+-- Triggers do sistema transacional - banco producao
 -- A coluna atualizado_em é usada pela carga incremental da homologação.
--- =============================================================================
 
--- 1) Atualiza atualizado_em em qualquer UPDATE ---------------------------------
+-- 1) Atualiza atualizado_em em qualquer UPDATE
 CREATE OR REPLACE FUNCTION fn_atualiza_timestamp()
 RETURNS TRIGGER
 LANGUAGE plpgsql AS
@@ -28,8 +25,7 @@ CREATE TRIGGER trg_pedido_atualizado         BEFORE UPDATE ON pedido
 CREATE TRIGGER trg_item_pedido_atualizado    BEFORE UPDATE ON item_pedido
     FOR EACH ROW EXECUTE FUNCTION fn_atualiza_timestamp();
 
-
--- 2) Se o item vier sem preço, usa o preço de lista atual do produto ------------
+-- 2) Se o item vier sem preço, usa o preço de lista atual do produto
 CREATE OR REPLACE FUNCTION fn_item_preco_padrao()
 RETURNS TRIGGER
 LANGUAGE plpgsql AS
@@ -49,8 +45,7 @@ CREATE TRIGGER trg_item_preco_padrao
     BEFORE INSERT ON item_pedido
     FOR EACH ROW EXECUTE FUNCTION fn_item_preco_padrao();
 
-
--- 3) Alteração em item atualiza o atualizado_em do pedido pai ------------------
+-- 3) Alteração em item atualiza o atualizado_em do pedido pai
 --    (o pedido inteiro é reprocessado, incluindo o rateio do frete)
 CREATE OR REPLACE FUNCTION fn_item_toca_pedido()
 RETURNS TRIGGER

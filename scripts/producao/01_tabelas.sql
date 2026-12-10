@@ -1,9 +1,6 @@
--- =============================================================================
--- BANCO: producao
--- 01_tabelas.sql - Modelo relacional normalizado (3FN) do sistema de vendas
--- =============================================================================
+-- Modelo relacional normalizado (3FN) do sistema de vendas - banco producao
 
--- Regiões e estados -----------------------------------------------------------
+-- Regiões e estados
 CREATE TABLE regiao (
     id_regiao   SMALLINT     PRIMARY KEY,
     nome        VARCHAR(20)  NOT NULL UNIQUE
@@ -15,7 +12,7 @@ CREATE TABLE estado (
     id_regiao   SMALLINT     NOT NULL REFERENCES regiao (id_regiao)
 );
 
--- Clientes ---------------------------------------------------------------------
+-- Clientes
 CREATE TABLE cliente (
     id_cliente     SERIAL        PRIMARY KEY,
     razao_social   VARCHAR(120)  NOT NULL,
@@ -29,7 +26,7 @@ CREATE TABLE cliente (
     atualizado_em  TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
--- Produtos ---------------------------------------------------------------------
+-- Produtos
 CREATE TABLE categoria_produto (
     id_categoria  SMALLINT     PRIMARY KEY,
     nome          VARCHAR(40)  NOT NULL UNIQUE
@@ -50,7 +47,7 @@ CREATE TABLE produto (
     CONSTRAINT ck_formulacao CHECK (formulacao ~ '^\d{2}-\d{2}-\d{2}$')
 );
 
--- Unidades fabris (misturadoras) e vendedores ---------------------------------
+-- Unidades fabris (misturadoras) e vendedores
 CREATE TABLE unidade_fabril (
     id_unidade     SMALLSERIAL   PRIMARY KEY,
     nome           VARCHAR(60)   NOT NULL UNIQUE,
@@ -70,7 +67,7 @@ CREATE TABLE vendedor (
     atualizado_em  TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
--- Pedidos e itens --------------------------------------------------------------
+-- Pedidos e itens
 CREATE TABLE pedido (
     id_pedido         SERIAL         PRIMARY KEY,
     numero_pedido     VARCHAR(12)    NOT NULL UNIQUE,

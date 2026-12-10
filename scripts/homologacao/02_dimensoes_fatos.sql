@@ -1,27 +1,8 @@
--- =============================================================================
--- BANCO: homologacao
--- 02_dimensoes_fatos.sql - Modelagem dimensional (esquema estrela)
---
--- Processo de negócio: VENDA FATURADA de fertilizantes
--- Grão da fato:        1 linha por item de pedido faturado
---
---                     dim_tempo (pedido / faturamento)
---                               |
---   dim_cliente ---- FATO_VENDAS ---- dim_produto (SCD tipo 2)
---                     /         \
---             dim_vendedor   dim_unidade
---
--- Convenções:
---   sk_*            chave substituta (surrogate key) gerada no DW
---   id_*_origem     chave natural vinda do banco de produção
---   sk = -1         membro "Não informado" (evita FK nula na fato)
--- =============================================================================
+-- Modelagem dimensional (esquema estrela) - banco homologacao
+-- sk_* = chave substituta, id_*_origem = chave do banco de produção
 
-
--- -----------------------------------------------------------------------------
 -- DIMENSÃO TEMPO
 -- Chave AAAAMMDD. Safra agrícola: jul/AAAA a jun/AAAA+1.
--- -----------------------------------------------------------------------------
 CREATE TABLE dw.dim_tempo (
     sk_tempo         INT          PRIMARY KEY,          -- ex.: 20251015
     data             DATE         NOT NULL UNIQUE,
@@ -39,10 +20,7 @@ CREATE TABLE dw.dim_tempo (
     periodo_safra    VARCHAR(40)  NOT NULL              -- fase do calendário agrícola
 );
 
-
--- -----------------------------------------------------------------------------
 -- DIMENSÃO CLIENTE (SCD tipo 1) - estado e região desnormalizados
--- -----------------------------------------------------------------------------
 CREATE TABLE dw.dim_cliente (
     sk_cliente          SERIAL        PRIMARY KEY,
     id_cliente_origem   INT           NOT NULL UNIQUE,
@@ -59,12 +37,9 @@ CREATE TABLE dw.dim_cliente (
     dt_atualizacao      TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
-
--- -----------------------------------------------------------------------------
 -- DIMENSÃO PRODUTO (SCD tipo 2)
 -- Atributos versionados: preco_lista_t, embalagem, categoria
 -- (versionamento feito pelo trigger trg_dim_produto_scd2).
--- -----------------------------------------------------------------------------
 CREATE TABLE dw.dim_produto (
     sk_produto           SERIAL         PRIMARY KEY,
     id_produto_origem    INT            NOT NULL,
@@ -84,21 +59,13 @@ CREATE TABLE dw.dim_produto (
     dt_fim_vigencia      DATE           NOT NULL DEFAULT DATE '9999-12-31',
     registro_atual       BOOLEAN        NOT NULL DEFAULT TRUE,
     dt_carga             TIMESTAMPTZ    NOT NULL DEFAULT now(),
-    CONSTRAINT uq_produto_versao UNIQUE (id_produto_origem, versao),
-    -- uma única versão atual por produto (verificada no fim da transação)
-    CONSTRAINT ex_produto_uma_versao_atual
-        EXCLUDE USING btree (id_produto_origem WITH =)
-        WHERE (registro_atual)
-        DEFERRABLE INITIALLY DEFERRED
+    CONSTRAINT uq_produto_versao UNIQUE (id_produto_origem, versao)
 );
 
 CREATE INDEX ix_dim_produto_vigencia
     ON dw.dim_produto (id_produto_origem, dt_inicio_vigencia, dt_fim_vigencia);
 
-
--- -----------------------------------------------------------------------------
 -- DIMENSÃO VENDEDOR (SCD tipo 1)
--- -----------------------------------------------------------------------------
 CREATE TABLE dw.dim_vendedor (
     sk_vendedor          SERIAL        PRIMARY KEY,
     id_vendedor_origem   INT           UNIQUE,          -- NULL só no membro -1
@@ -111,10 +78,7 @@ CREATE TABLE dw.dim_vendedor (
     dt_atualizacao       TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
-
--- -----------------------------------------------------------------------------
 -- DIMENSÃO UNIDADE FABRIL (SCD tipo 1)
--- -----------------------------------------------------------------------------
 CREATE TABLE dw.dim_unidade (
     sk_unidade          SERIAL        PRIMARY KEY,
     id_unidade_origem   INT           NOT NULL UNIQUE,
@@ -126,16 +90,12 @@ CREATE TABLE dw.dim_unidade (
     dt_atualizacao      TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
-
--- Membros "Não informado" (sk = -1) ------------------------------------------
+-- Membros "Não informado" (sk = -1)
 INSERT INTO dw.dim_vendedor (sk_vendedor, id_vendedor_origem, nome, ativo)
 VALUES (-1, NULL, 'VENDA DIRETA / NÃO INFORMADO', TRUE);
 
-
--- -----------------------------------------------------------------------------
 -- FATO VENDAS - grão: item de pedido faturado
 -- numero_pedido: dimensão degenerada; preco_unitario_t: medida não aditiva
--- -----------------------------------------------------------------------------
 CREATE TABLE dw.fato_vendas (
     sk_venda               BIGSERIAL      PRIMARY KEY,
     -- chaves das dimensões
@@ -167,10 +127,7 @@ CREATE INDEX ix_fv_vendedor   ON dw.fato_vendas (sk_vendedor);
 CREATE INDEX ix_fv_unidade    ON dw.fato_vendas (sk_unidade);
 CREATE INDEX ix_fv_pedido     ON dw.fato_vendas (numero_pedido);
 
-
--- -----------------------------------------------------------------------------
 -- CONTROLE DE CARGA
--- -----------------------------------------------------------------------------
 CREATE TABLE controle.log_carga (
     id_carga           SERIAL       PRIMARY KEY,
     tipo_carga         VARCHAR(12)  NOT NULL CHECK (tipo_carga IN ('COMPLETA', 'INCREMENTAL')),
@@ -185,11 +142,3 @@ CREATE TABLE controle.log_carga (
     linhas_fato_delete INT,
     status             VARCHAR(10)  NOT NULL DEFAULT 'EXECUTANDO'
 );
-
-
-COMMENT ON TABLE dw.dim_tempo    IS 'Dimensão calendário com safra agrícola';
-COMMENT ON TABLE dw.dim_cliente  IS 'Dimensão cliente - SCD tipo 1';
-COMMENT ON TABLE dw.dim_produto  IS 'Dimensão produto - SCD tipo 2 (histórico de preço/embalagem/categoria)';
-COMMENT ON TABLE dw.dim_vendedor IS 'Dimensão vendedor - SCD tipo 1, membro -1 = venda direta';
-COMMENT ON TABLE dw.dim_unidade  IS 'Dimensão unidade fabril (misturadora) - SCD tipo 1';
-COMMENT ON TABLE dw.fato_vendas  IS 'Fato de vendas faturadas - grão: item de pedido';

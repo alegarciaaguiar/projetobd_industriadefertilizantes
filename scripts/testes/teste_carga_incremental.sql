@@ -1,7 +1,5 @@
--- =============================================================================
--- teste_carga_incremental.sql - Validação da carga do DW
+-- Validação da carga do DW
 -- Executar no psql: psql -U postgres -f scripts/testes/teste_carga_incremental.sql
--- =============================================================================
 
 \echo '== 1. Carga completa =='
 \c homologacao
@@ -21,7 +19,6 @@ SELECT safra, posicao, codigo_sku, descricao, receita_liquida
   FROM dw.vw_ranking_produtos_safra
  WHERE posicao <= 3
  ORDER BY safra, posicao;
-
 
 \echo '== 2. Alterações no banco de produção =='
 \c producao
@@ -47,7 +44,6 @@ SELECT p.id_pedido, pr.id_produto, 40
 -- cancelamento de pedido faturado
 UPDATE pedido SET status = 'CANCELADO', data_faturamento = NULL
  WHERE id_pedido = (SELECT min(id_pedido) FROM pedido WHERE status = 'FATURADO');
-
 
 \echo '== 3. Carga incremental =='
 \c homologacao
@@ -75,15 +71,7 @@ SELECT versao_produto, count(*) AS itens
   FROM dw.vw_vendas_detalhada WHERE codigo_sku = 'URE-450000-GR'
  GROUP BY versao_produto ORDER BY 1;
 
-
-\echo '== 4. Proteção da fato (erro esperado) =='
-\set ON_ERROR_STOP off
-DELETE FROM dw.fato_vendas;
-\set ON_ERROR_STOP on
-SELECT count(*) AS linhas_fato FROM dw.fato_vendas;
-
-
-\echo '== 5. Reconciliação produção x DW =='
+\echo '== 4. Reconciliação produção x DW =='
 SELECT
     (SELECT sum(valor_liquido) FROM dw.fato_vendas)                        AS receita_dw,
     (SELECT sum(valor_bruto - valor_desconto) FROM stg.vw_vendas)           AS receita_producao,

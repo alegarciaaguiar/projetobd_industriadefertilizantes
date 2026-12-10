@@ -1,8 +1,5 @@
--- =============================================================================
--- BANCO: producao
--- 03_dados.sql - Dados fictícios (jan/2024 a nov/2026)
+-- Dados fictícios (jan/2024 a nov/2026) - banco producao
 -- Sazonalidade: pico de vendas de julho a novembro (pré-plantio).
--- =============================================================================
 
 INSERT INTO regiao (id_regiao, nome) VALUES
     (1, 'Norte'), (2, 'Nordeste'), (3, 'Centro-Oeste'), (4, 'Sudeste'), (5, 'Sul');
@@ -78,8 +75,7 @@ INSERT INTO cliente (razao_social, documento, tipo_cliente, cidade, uf) VALUES
     ('Gaúcha Insumos Agrícolas',            '11.111.111/0001-25', 'REVENDA',        'Cruz Alta',              'RS'),
     ('Cotrijal Cooperativa (fict.)',        '11.111.111/0001-26', 'COOPERATIVA',    'Não-Me-Toque',           'RS');
 
-
--- Geração dos pedidos (semente fixa = dados reprodutíveis) ----------------------
+-- Geração dos pedidos (semente fixa = dados reprodutíveis)
 SELECT setseed(0.42);
 
 DO $$

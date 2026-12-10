@@ -1,10 +1,6 @@
--- =============================================================================
--- BANCO: homologacao
--- 05_views_analiticas.sql - Views de consulta sobre o modelo dimensional
--- =============================================================================
+-- Views de consulta sobre o modelo dimensional - banco homologacao
 
-
--- Fato com todas as dimensões (uso em Excel / BI) ---------------------------
+-- Fato com todas as dimensões (uso em Excel / BI)
 CREATE OR REPLACE VIEW dw.vw_vendas_detalhada AS
 SELECT
     f.numero_pedido,
@@ -41,8 +37,7 @@ JOIN dw.dim_produto  p  ON p.sk_produto   = f.sk_produto
 JOIN dw.dim_vendedor v  ON v.sk_vendedor  = f.sk_vendedor
 JOIN dw.dim_unidade  u  ON u.sk_unidade   = f.sk_unidade;
 
-
--- Vendas por safra e região ---------------------------------------------------
+-- Vendas por safra e região
 CREATE OR REPLACE VIEW dw.vw_vendas_safra_regiao AS
 SELECT
     t.safra,
@@ -56,8 +51,7 @@ JOIN dw.dim_tempo   t ON t.sk_tempo   = f.sk_tempo_faturamento
 JOIN dw.dim_cliente c ON c.sk_cliente = f.sk_cliente
 GROUP BY t.safra, c.regiao;
 
-
--- Ranking de produtos por safra (função de janela RANK) ----------------------
+-- Ranking de produtos por safra (função de janela RANK)
 CREATE OR REPLACE VIEW dw.vw_ranking_produtos_safra AS
 SELECT
     t.safra,
@@ -72,8 +66,7 @@ JOIN dw.dim_tempo   t ON t.sk_tempo   = f.sk_tempo_faturamento
 JOIN dw.dim_produto p ON p.sk_produto = f.sk_produto
 GROUP BY t.safra, p.codigo_sku, p.descricao, p.categoria;
 
-
--- Comparativo entre safras por categoria (função de janela LAG) --------------
+-- Comparativo entre safras por categoria (função de janela LAG)
 CREATE OR REPLACE VIEW dw.vw_comparativo_safras AS
 WITH base AS (
     SELECT t.safra, p.categoria,
@@ -94,8 +87,7 @@ SELECT
           / NULLIF(LAG(receita) OVER (PARTITION BY categoria ORDER BY safra), 0), 1) AS variacao_pct
 FROM base;
 
-
--- Desempenho dos vendedores ---------------------------------------------------
+-- Desempenho dos vendedores
 CREATE OR REPLACE VIEW dw.vw_desempenho_vendedor AS
 SELECT
     v.nome                                                  AS vendedor,
@@ -109,8 +101,7 @@ FROM dw.fato_vendas  f
 JOIN dw.dim_vendedor v ON v.sk_vendedor = f.sk_vendedor
 GROUP BY v.nome, v.uf_atuacao;
 
-
--- Histórico de versões dos produtos (SCD tipo 2) ---------------------------
+-- Histórico de versões dos produtos (SCD tipo 2)
 CREATE OR REPLACE VIEW dw.vw_historico_produto AS
 SELECT
     id_produto_origem,
@@ -125,8 +116,7 @@ SELECT
 FROM dw.dim_produto
 ORDER BY codigo_sku, versao;
 
-
--- View materializada: resumo mensal (atualizada ao fim de cada carga) -------
+-- View materializada: resumo mensal (atualizada ao fim de cada carga)
 CREATE MATERIALIZED VIEW dw.mv_resumo_mensal AS
 SELECT
     t.ano_mes,
